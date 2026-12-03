@@ -661,6 +661,7 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
       <option value="actual">📡 Semana actual (en vivo)</option>
     </select>
     <button class="refresh" id="btnRegistrar" type="button" style="background:#0F7A5A">＋ Registrar</button>
+    <button class="refresh" id="btnPanel" type="button" style="background:#5B7C78">Panel de Acabados</button>
     <button class="refresh" id="btnMensual" style="background:#5B7C78">📅 Mensual/Anual</button>
     <button class="refresh" id="btnRefresh">↻ Actualizar</button>
   </div>
@@ -2905,5 +2906,88 @@ button.lsTemaBtn .lsTemaTxt{display:none;font-size:13px;font-weight:700}
   if(document.body)inicio();else document.addEventListener('DOMContentLoaded',inicio);
 }catch(e){}})();</script>
 <!-- ===== fin lives-franja v5 ===== -->
+<style id="lsPanCss">
+#lsPanVel{position:fixed;inset:0;z-index:2147483000;background:rgba(10,28,25,.55);display:none;align-items:stretch;justify-content:center;padding:2vh 2vw}
+#lsPanVel.on{display:flex}
+#lsPanVel .lsPanCaja{flex:1;display:flex;flex-direction:column;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.35);max-width:1500px}
+#lsPanVel .lsPanTop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:#0E3B36;color:#fff;font:700 14px system-ui,sans-serif}
+#lsPanVel .lsPanTop button{font:700 13px system-ui,sans-serif;background:#fff;color:#0E3B36;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;min-height:36px}
+#lsPanVel iframe{flex:1;width:100%;border:0;background:#fff}
+html[data-tema="oscuro"] #lsPanVel .lsPanCaja,html[data-tema="oscuro"] #lsPanVel iframe{background:#0A1C19}
+@media (max-width:700px){#lsPanVel{padding:0}#lsPanVel .lsPanCaja{border-radius:0}}
+@media print{#lsPanVel{display:none!important}}
+</style>
+<div id="lsPanVel" role="dialog" aria-modal="true" aria-label="Panel de Acabados"><div class="lsPanCaja"><div class="lsPanTop"><span>Panel de Acabados</span><button type="button" id="lsPanX">✕ Cerrar</button></div><iframe id="lsPanFr" title="Panel de Acabados"></iframe></div></div>
+<script id="lsPanJs">(function(){try{
+/* Panel dentro del dashboard. Quién lo ve: interruptor ACA-PAN (lives-botones). Guardar conserva su permiso de la base. */
+var SRC='panel_acabados.html',vel=document.getElementById('lsPanVel'),fr=document.getElementById('lsPanFr'),btn=document.getElementById('btnPanel'),x=document.getElementById('lsPanX');
+if(!vel||!btn)return;
+var cambio=false,cargado=false;
+function refrescar(){cambio=false;try{var sel=document.getElementById('selSemana');if(!sel||sel.value==='actual')cargar();}catch(e){}}
+function abrir(){
+  if(!cargado){var q=location.search||'';q+=(q?'&':'?')+'embebido=1';fr.src=SRC+q;cargado=true;}
+  vel.classList.add('on');document.documentElement.style.overflow='hidden';
+}
+function cerrar(){
+  var resp=false;
+  function fin(){vel.classList.remove('on');document.documentElement.style.overflow='';if(cambio)refrescar();}
+  function listo(v){if(resp)return;resp=true;clearTimeout(t);window.removeEventListener('message',h);
+    if(v){if(!window.confirm('¿Salir sin guardar?\n\nLo escrito sin guardar se pierde.'))return;cargado=false;fr.src='about:blank';}
+    fin();}
+  function h(e){if(e.source===fr.contentWindow&&e.data&&e.data.ls==='sucio')listo(e.data.valor);}
+  var t=setTimeout(function(){listo(false);},800);
+  window.addEventListener('message',h);
+  try{fr.contentWindow.postMessage({ls:'sucio?'},location.origin);}catch(er){listo(false);}
+}
+window.addEventListener('message',function(e){if(e.source===fr.contentWindow&&e.data&&e.data.ls==='guardado')cambio=true;});
+btn.addEventListener('click',abrir);x.addEventListener('click',cerrar);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&vel.classList.contains('on'))cerrar();});
+}catch(e){}})();</script>
+<script>window.LS_BOT={pagina:'',llave:'sb_publishable_1g-n6UT70EUlNAo8Lyc04w_jKR4LpXZ',botones:{"ACA-PAN":"#btnPanel"}};</script>
+<!-- ===== lives-botones v1 · 2026-12-02 · control de botones por persona (bot_api). La pantalla declara window.LS_BOT = {pagina, botones:{CODIGO:selector}}.
+     Esconde lo apagado y anota el uso. Si la base no responde, todo se ve. No reemplaza los permisos de guardar. ===== -->
+<script id="lsBotJs">(function(){
+  'use strict';
+  if (window.__lsBot || !window.LS_BOT) return; window.__lsBot = true;
+  var URLB = 'https://xxfufpddgoyhbotjmaiy.supabase.co/rest/v1/rpc/bot_api', C = window.LS_BOT, B = C.botones || {}, dicho = {};
+  var q = ''; try{ q = new URLSearchParams(location.search).get('usuario') || ''; }catch(e){}
+  function sup(){ try{ return !!(window.LIVES_SESION && window.LIVES_SESION.supervision()); }catch(e){ return false; } }
+  function pedir(accion, datos){
+    if (q) datos.usuario = q;
+    return fetch(URLB, { method:'POST', headers:{ apikey:C.llave, 'Content-Type':'application/json' }, keepalive:true,
+      body:JSON.stringify({ p_accion:accion, p_datos:datos }) }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+  }
+  function uso(c){ if (dicho[c] || sup()) return; dicho[c] = 1; pedir('uso', { codigo:c }); }
+  document.addEventListener('click', function(ev){
+    var t = ev.target; if (!ev.isTrusted || !t || !t.closest) return;
+    for (var c in B) if (t.closest(B[c])) uso(c);
+  }, true);
+  function cerrarPagina(){
+    var d = document.createElement('div'); d.id = 'lsBotNo'; d.setAttribute('role', 'alert');
+    d.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#F1F6F4;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:600 17px Calibri,Arial,sans-serif;color:#0E3B36';
+    d.textContent = 'No tienes permiso para ver esta pantalla.';
+    document.body.appendChild(d); document.body.style.overflow = 'hidden';
+  }
+  function aplicar(l){
+    var s = l.map(function(c){ return B[c]; }).filter(Boolean);
+    if (s.length){
+      var st = document.createElement('style'); st.id = 'lsBotCss';
+      st.textContent = s.join(',') + '{display:none!important}'; document.head.appendChild(st);
+      /* si la pestaña abierta quedó escondida, se pasa a la primera visible */
+      Array.prototype.forEach.call(document.querySelectorAll(s.join(',')), function(e){
+        if (!e.classList.contains('active') && !e.classList.contains('on')) return;
+        var v = Array.prototype.filter.call(e.parentNode.children, function(x){ return x.tagName === e.tagName && getComputedStyle(x).display !== 'none'; })[0];
+        if (v) v.click();
+      });
+    }
+    if (C.pagina && l.indexOf(C.pagina) >= 0) cerrarPagina();
+  }
+  function ir(){
+    if (C.pagina) uso(C.pagina);
+    pedir('mis', {}).then(function(r){ if (r && r.ok && r.apagados && r.apagados.length) aplicar(r.apagados); });
+  }
+  if (document.body) ir(); else document.addEventListener('DOMContentLoaded', ir);
+})();</script>
+<!-- ===== fin lives-botones v1 ===== -->
 </body>
 </html>
