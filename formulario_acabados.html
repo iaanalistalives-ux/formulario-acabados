@@ -847,6 +847,7 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
        administrador y dos confirmaciones antes de hacer nada. -->
   <div class="barra-acciones">
     <button type="button" id="btn-cerrar-semana" class="btn-accion cerrar">🔒 Cerrar semana</button>
+    <button type="button" id="btn-instrucciones" class="btn-accion" style="background:#0F7A5A" onclick="lsVideoInstr(VIDEOS_ACABADOS,'Instrucciones')">▶ Instrucciones</button>
   </div>
 
   <div class="barra-fecha">
@@ -3425,5 +3426,81 @@ document.addEventListener('input',function(e){var t=e.target;if(t&&/^(INPUT|TEXT
 window.addEventListener('message',function(e){if(e.source!==window.parent||!e.data)return;if(e.data.ls==='sucio?')window.parent.postMessage({ls:'sucio',valor:sucio},location.origin);});
 window.lsRegGuardado=function(){sucio=false;window.parent.postMessage({ls:'guardado'},location.origin);};
 }catch(x){}})();</script>
+<!-- ===== lives-video-instrucciones v1.1 · 2026-12-15 (lista de videos) · botón «▶ Instrucciones»: abre el video de la herramienta
+     en una ventana dentro de la misma página. El video está en el almacén privado `instrucciones-videos`;
+     la pantalla pide un link que vence en 10 minutos (no hay link público ni botón de descarga). ===== -->
+<style id="lsVidCss">
+#lsVid{position:fixed;inset:0;z-index:2147483000;background:rgba(5,15,13,.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:10px;}
+#lsVid.on{display:flex;}
+#lsVid .lsVidCab{width:100%;max-width:560px;display:flex;align-items:center;gap:10px;color:#fff;font:700 15px/1.3 'Segoe UI',system-ui,sans-serif;margin-bottom:8px;}
+#lsVid .lsVidCab span{flex:1;}
+#lsVid button{background:#fff;color:#B42318;border:1.5px solid #E5A3A3;border-radius:8px;padding:8px 12px;font:700 14px 'Segoe UI',system-ui,sans-serif;cursor:pointer;}
+#lsVid video{width:100%;max-width:560px;max-height:calc(100vh - 70px);background:#000;border-radius:12px;}
+#lsVid .lsVidMsg{color:#fff;font:600 14px 'Segoe UI',system-ui,sans-serif;text-align:center;max-width:420px;}
+@media (max-width:700px){button[onclick^="lsVideoInstr"]{padding:6px 10px!important;font-size:12px!important;min-height:34px!important;flex:0 0 auto!important;width:auto!important;} #lsVid{padding:6px;} #lsVid video{max-height:calc(100vh - 60px);border-radius:8px;}}
+#lsVid.ancho .lsVidCab,#lsVid.ancho video{max-width:min(1200px,calc((100vh - 70px)*16/9));}
+#lsVid .lsVidLista{display:flex;flex-direction:column;gap:8px;width:min(560px,92vw);margin-top:4px;}
+#lsVid .lsVidLista button{display:flex;align-items:center;gap:10px;text-align:left;color:#0E3B36;border:1.5px solid #CFE3DC;padding:10px 14px;}
+#lsVid .lsVidLista button>b{color:#0F7A5A;font-size:16px;}
+#lsVid .lsVidLista span{display:flex;flex-direction:column;gap:2px;}
+#lsVid .lsVidLista small{font-weight:500;color:#5B6B67;font-size:12.5px;}
+#lsVid .lsVidLista button:hover{border-color:#0F7A5A;background:#F2F8F6;}
+@media print{#lsVid{display:none!important;}}
+</style>
+<script>/* videos del botón «▶ Instrucciones» de Digitación Acabados (16/12/2026): todos de computadora */
+var VIDEOS_ACABADOS=[
+  {ruta:'acabados/pc_1_plancha.mp4', titulo:'Plancha', sub:'Un estilo y las prendas de cada planchadora', pc:true},
+  {ruta:'acabados/pc_2_vapor.mp4', titulo:'Vapor', sub:'Producción por módulo', pc:true},
+  {ruta:'acabados/pc_3_doblado.mp4', titulo:'Doblado', sub:'Producción, rechazo y prorrateo para Sistema', pc:true}
+];</script>
+<script id="lsVidJs">(function(){try{
+  if(window.lsVideoInstr) return;
+  var URL_SB='https://xxfufpddgoyhbotjmaiy.supabase.co', KEY='sb_publishable_1g-n6UT70EUlNAo8Lyc04w_jKR4LpXZ';
+  var caja=null, vid=null, msg=null, tit=null;
+  function armar(){
+    if(caja) return;
+    caja=document.createElement('div'); caja.id='lsVid'; caja.setAttribute('role','dialog'); caja.setAttribute('aria-modal','true');
+    caja.innerHTML='<div class="lsVidCab"><span></span><button type="button">✕ Cerrar</button></div>'+
+      '<div class="lsVidMsg">Cargando video…</div>'+
+      '<video controls playsinline preload="metadata" controlsList="nodownload noplaybackrate" disablePictureInPicture style="display:none"></video>';
+    document.body.appendChild(caja);
+    tit=caja.querySelector('.lsVidCab span'); msg=caja.querySelector('.lsVidMsg'); vid=caja.querySelector('video');
+    caja.querySelector('button').onclick=cerrar;
+    vid.addEventListener('contextmenu',function(e){e.preventDefault();});
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape' && caja.classList.contains('on')) cerrar(); });
+  }
+  function cerrar(){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(e){} caja.classList.remove('on'); }
+  /* v1.1 (15/12/2026): si recibe una lista, primero muestra los videos para elegir */
+  function lista(items, titulo){
+    armar(); tit.textContent=titulo||'Instrucciones'; vid.style.display='none'; caja.classList.remove('ancho');
+    var cel=window.matchMedia('(max-width:700px)').matches;
+    var vis=items.filter(function(v){ return !(cel && v.pc); }); if(!vis.length) vis=items;
+    if(vis.length===1){ window.lsVideoInstr(vis[0].ruta, vis[0].titulo, vis[0].pc); return; }
+    msg.style.display='block'; msg.textContent='';
+    var ul=document.createElement('div'); ul.className='lsVidLista';
+    vis.forEach(function(v){
+      var b=document.createElement('button'); b.type='button';
+      b.innerHTML='<b>▶ </b><span><b></b><small></small></span>';
+      b.querySelector('span b').textContent=v.titulo; b.querySelector('small').textContent=v.sub||'';
+      b.onclick=function(){ window.lsVideoInstr(v.ruta, v.titulo, v.pc); };
+      ul.appendChild(b);
+    });
+    msg.appendChild(ul); caja.classList.add('on');
+  }
+  window.lsVideoInstr=function(ruta, titulo, horizontal){
+    if(Array.isArray(ruta)){ lista(ruta, titulo); return; }
+    armar(); caja.classList.toggle('ancho', !!horizontal); tit.textContent=titulo||'Instrucciones'; msg.textContent='Cargando video…'; msg.style.display='block';
+    vid.style.display='none'; caja.classList.add('on');
+    var llave=(window.LIVES_SESION && window.LIVES_SESION.llave) ? window.LIVES_SESION.llave() : Promise.resolve(null);
+    llave.then(function(tk){
+      return fetch(URL_SB+'/storage/v1/object/sign/instrucciones-videos/'+ruta,{method:'POST',
+        headers:{apikey:KEY,Authorization:'Bearer '+(tk||KEY),'Content-Type':'application/json'},body:JSON.stringify({expiresIn:600})});
+    }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(!j || !(j.signedURL||j.signedUrl)){ msg.textContent='No se pudo cargar el video. Revisa tu conexión y vuelve a intentar.'; return; }
+      msg.style.display='none'; vid.style.display='block';
+      vid.src=URL_SB+'/storage/v1'+(j.signedURL||j.signedUrl); vid.play().catch(function(){});
+    }).catch(function(){ msg.textContent='No se pudo cargar el video. Revisa tu conexión y vuelve a intentar.'; });
+  };
+}catch(e){}})();</script>
 </body>
 </html>
