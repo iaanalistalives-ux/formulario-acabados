@@ -906,16 +906,6 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
       <label id="label-clave">Estilo (número de prenda)</label>
       <input type="text" id="p-clave" placeholder="Ej: 25175" inputmode="numeric">
     </div>
-    <div class="campo-grupo" id="subcategoria-wrap" style="display:none">
-      <label>Subcategoría (solo PLANCHA)</label>
-      <select id="p-subcategoria">
-        <option value="">-- Selecciona --</option>
-        <option value="R">R — Retoques de escote</option>
-        <option value="A">A — Apariencia escote, faldón</option>
-        <option value="B">B — Apariencia escote, faldón, sisas, mangas, ancho hombros</option>
-        <option value="C">C — Apariencia y medida ancho escote, bajo sisa, faldón</option>
-      </select>
-    </div>
     <div class="std-detectado" id="p-std-detectado"></div>
     <div class="fila-doble">
       <div class="campo-grupo">
@@ -1562,7 +1552,6 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
     $('leyenda-sistema-lectura').textContent = esDoblado
       ? 'Resumen de lo ya digitado en Producción esta semana (solo lectura). El prorrateo para el sistema está en la sección de abajo.'
       : 'Estos números ya están guardados (vienen de lo digitado en Producción) — esta pantalla es solo para leer y pasar al sistema externo, aquí no se escribe nada.';
-    $('subcategoria-wrap').style.display = esPlancha ? 'block' : 'none';
     $('label-clave').textContent = esPlancha ? 'Estilo (número de prenda)' : 'Estilo (clave / categoría / cliente)';
     actualizarStd();
   }
@@ -1611,14 +1600,12 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
     for (let i = 1; i < stdTabla.length; i++) if (String(stdTabla[i][16]) === String(nivel)) return stdTabla[i][17];
     return null;
   }
-  function detectarStd(area, clave, subcategoria) {
+  function detectarStd(area, clave) {
     if (area === 'PLANCHA') {
-      if (!subcategoria) return null;
-      // 16/12/2026: las categorías R/A/B/C traen sus minutos en la columna E (T. PLANCHA), no en la F:
-      // así lo arma acabados_std_tabla_ y así lo calcula la base (acabados_std_plancha_cat). Antes salía «No se encontró STD».
-      const cat = subcategoria.toUpperCase();
-      for (let i = 1; i < stdTabla.length; i++) if (String(stdTabla[i][0]) === cat && stdTabla[i][4] != null) return stdTabla[i][4];
-      return buscarPorEstiloColF(cat);
+      // 22/12/2026: Plancha usa el tiempo del estilo (T. Plancha del panel, columna E), igual que la base (acabados_std)
+      if (!clave) return null;
+      for (let i = 1; i < stdTabla.length; i++) if (String(stdTabla[i][0]) === String(clave)) return Number(stdTabla[i][4]) > 0 ? stdTabla[i][4] : null;
+      return null;
     }
     if (!clave) return null;
     if (area === 'VAPOR') return buscarPorEstiloColD(clave);
@@ -1630,17 +1617,13 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
     const div = $('p-std-detectado');
     const area = $('area').value;
     const clave = $('p-clave').value.trim();
-    const subcategoria = $('p-subcategoria').value;
-    if (area === 'PLANCHA') {
-      if (!subcategoria) { div.textContent = ''; div.className = 'std-detectado'; return; }
-    } else if (!clave) { div.textContent = ''; div.className = 'std-detectado'; return; }
-    const std = detectarStd(area, clave, subcategoria);
+    if (!clave) { div.textContent = ''; div.className = 'std-detectado'; return; }
+    const std = detectarStd(area, clave);
     if (std != null && std !== '') { div.textContent = `STD detectado: ${std}`; div.className = 'std-detectado ok'; }
-    else if (area === 'PLANCHA') { div.textContent = 'No se encontró STD para esa subcategoría.'; div.className = 'std-detectado error'; }
+    else if (area === 'PLANCHA') { div.textContent = 'El estilo no tiene T. Plancha en el panel — usa STD manual o complétalo en Estilos (STD).'; div.className = 'std-detectado error'; }
     else { div.textContent = 'No se encontró STD para esa clave — usa STD manual o revisa la clave.'; div.className = 'std-detectado error'; }
   }
   $('p-clave').addEventListener('input', actualizarStd);
-  $('p-subcategoria').addEventListener('change', actualizarStd);
 
   function actualizarStdRechazo() {
     const div = $('r-std-detectado');
@@ -2069,23 +2052,19 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
 
     if (tipo === 'produccionModulo') {
       const clave = $('p-clave').value.trim();
-      const subcategoria = $('p-subcategoria').value;
       const cant = $('p-cant').value;
       const stdManual = $('p-std').value;
       const improd = $('p-improd').value;
       const apoyo = $('p-apoyo').value;
       if (!clave || !cant) { mostrarAviso(tipo, 'Completa estilo y cantidad.', true); return; }
-      if (area === 'PLANCHA' && !subcategoria) { mostrarAviso(tipo, 'Selecciona la subcategoría (R/A/B/C).', true); return; }
       payload.clave = clave;
-      payload.subcategoria = area === 'PLANCHA' ? subcategoria : '';
+      payload.subcategoria = ''; // 22/12/2026: Plancha ya no usa subcategoría; el STD sale del estilo
       payload.cant = Number(cant);
       payload.stdManual = stdManual ? Number(stdManual) : '';
       payload.improd = improd ? Number(improd) : '';
       payload.apoyo = apoyo ? Number(apoyo) : '';
       const nIntegrantes = ((modulosPorArea[area] || []).find(m => m.modulo === modulo) || {}).integrantes || [];
-      etiqueta = area === 'PLANCHA'
-        ? `Módulo ${modulo} (${nIntegrantes.length || '?'} integrantes) · ${cant} pdas · estilo ${clave} (${subcategoria})`
-        : `Módulo ${modulo} (${nIntegrantes.length || '?'} integrantes) · ${cant} pdas · estilo ${clave}`;
+      etiqueta = `Módulo ${modulo} (${nIntegrantes.length || '?'} integrantes) · ${cant} pdas · estilo ${clave}`;
     } else if (tipo === 'sistema') {
       const estilo = $('s-estilo').value.trim();
       const cant = $('s-cant').value;
@@ -2154,7 +2133,6 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
     if (tipo === 'produccionModulo') {
       camposHtml = `
         <div class="campo-grupo"><label>Estilo</label><input type="text" id="modal-p-clave" value="${p.clave || ''}"></div>
-        ${p.area === 'PLANCHA' ? `<div class="campo-grupo"><label>Subcategoría (R/A/B/C)</label><input type="text" id="modal-p-subcategoria" value="${p.subcategoria || ''}"></div>` : ''}
         <div class="campo-grupo"><label>Cantidad</label><input type="number" id="modal-p-cant" value="${p.cant || ''}"></div>
         <div class="campo-grupo"><label>STD manual (opcional)</label><input type="number" step="0.01" id="modal-p-std" value="${p.stdManual || ''}"></div>
         <div class="fila-doble">
@@ -2197,7 +2175,8 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
       const cant = $('modal-p-cant').value;
       if (!clave || !cant) { mostrarAvisoModal('Completa estilo y cantidad.'); return; }
       payload.clave = clave;
-      payload.subcategoria = $('modal-p-subcategoria') ? $('modal-p-subcategoria').value.trim() : (p.subcategoria || '');
+      // Los registros de Plancha anteriores al 22/12/2026 conservan su subcategoría (y su tiempo); si se cambia el estilo, pasan al tiempo del estilo
+      payload.subcategoria = clave === String(p.clave || '').trim() ? (p.subcategoria || '') : '';
       payload.cant = Number(cant);
       payload.stdManual = $('modal-p-std').value ? Number($('modal-p-std').value) : '';
       payload.improd = $('modal-p-improd').value ? Number($('modal-p-improd').value) : '';
@@ -2264,7 +2243,7 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
   function limpiarFormulario(tipo) {
     if (tipo === 'produccionModulo') {
       $('p-clave').value = ''; $('p-cant').value = ''; $('p-std').value = '';
-      $('p-improd').value = ''; $('p-apoyo').value = ''; $('p-subcategoria').value = '';
+      $('p-improd').value = ''; $('p-apoyo').value = '';
       $('p-std-detectado').textContent = ''; $('p-std-detectado').className = 'std-detectado';
     } else if (tipo === 'sistema') {
       $('s-estilo').value = ''; $('s-cant').value = '';
@@ -2360,7 +2339,7 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
         (res.produccionModulo || []).forEach(f => {
           if (yaVistos.has('PRODUCCION MODULO_' + f.fila)) return;
           const payload = { tipo: 'produccionModulo', fecha, area, modulo, semana, clave: f.clave, subcategoria: f.subcategoria || '', cant: f.cant, stdManual: f.stdManual || '', improd: f.improd || '', apoyo: f.apoyo || '' };
-          const etiqueta = area === 'PLANCHA'
+          const etiqueta = area === 'PLANCHA' && f.subcategoria
             ? `Módulo ${modulo} (${nIntegrantes.length || '?'} integrantes) · ${f.cant} pdas · estilo ${f.clave} (${f.subcategoria})`
             : `Módulo ${modulo} (${nIntegrantes.length || '?'} integrantes) · ${f.cant} pdas · estilo ${f.clave}`;
           remotos.push({ tipo: 'produccionModulo', etiqueta, hoja: 'PRODUCCION MODULO', fila: f.fila, payload });

@@ -572,7 +572,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(15,122,90,.25);bo
   <section id="p-std" class="oculto">
     <div class="card">
       <h2>Agregar o corregir los tiempos de un estilo</h2>
-      <p class="ayuda">Minutos por prenda. Vapor usa "T. Vapor"; Doblado usa "T. Doblado/Emb."; Plancha usa la categoría (R, A, B, C) o el STD manual del formulario.</p>
+      <p class="ayuda">Minutos por prenda. Vapor usa "T. Vapor"; Doblado usa "T. Doblado/Emb."; Plancha usa "T. Plancha". Si el formulario trae STD manual, manda ese.</p>
       <div class="grid">
         <div><label for="eEstilo">Estilo</label><input id="eEstilo"></div>
         <div><label for="eCliente">Cliente</label><input id="eCliente" placeholder="THY, PEC, HEL…"></div>
@@ -595,17 +595,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(15,122,90,.25);bo
       </div>
       <div class="msg" id="cMsg"></div>
       <div class="scroll" style="max-height:260px"><table class="tabla" id="cTabla"></table></div>
-    </div>
-    <div class="card">
-      <h2>Categorías de Plancha</h2>
-      <p class="ayuda">Minutos por prenda de cada categoría. Si un estilo necesita más tiempo que su categoría, se pone "STD manual" en ese registro del formulario.</p>
-      <div class="grid">
-        <div><label for="kCat">Categoría</label><select id="kCat"><option>R</option><option>A</option><option>B</option><option>C</option></select></div>
-        <div><label for="kMin">Minutos por prenda</label><input id="kMin" type="number" step="0.01" min="0"></div>
-        <div style="display:flex;align-items:flex-end"><button class="btn" id="kGuardar">Guardar categoría</button></div>
-      </div>
-      <div class="msg" id="kMsg"></div>
-      <table class="tabla" id="kTabla"></table>
     </div>
     <div class="card"><h2>Buscar estilo</h2>
       <input id="eBuscar" placeholder="Escribe el estilo o el cliente" style="margin-bottom:10px">
@@ -983,19 +972,11 @@ function pintarClientes() {
     (DATOS.clientes || []).map(c => `<tr><td>${esc(c.cliente)}</td><td class="n">${fmt(c.std, 2)}</td><td><button class="link" data-c="${esc(c.cliente)}">Editar</button></td></tr>`).join('');
   $('cTabla').querySelectorAll('.link').forEach(b => b.addEventListener('click', () => {
     const c = DATOS.clientes.find(x => x.cliente === b.dataset.c); $('cCliente').value = c.cliente; $('cStd').value = c.std ?? ''; }));
-  $('kTabla').innerHTML = '<tr><th>Categoría</th><th class="n">Minutos por prenda</th></tr>' +
-    (DATOS.categoriasPlancha || []).map(k => `<tr><td>${esc(k.categoria)}</td><td class="n">${fmt(k.minutos, 2)}</td></tr>`).join('');
 }
 $('cGuardar').addEventListener('click', () => {
   const b = $('cGuardar'); b.disabled = true;
   api('guardarCliente', { cliente: $('cCliente').value, std: $('cStd').value })
     .then(r => { if (r.ok) { msg('cMsg', 'ok', '✅ Guardado: ' + esc(r.cliente)); cargar(); } else msg('cMsg', 'err', esc(r.error)); })
-    .finally(() => b.disabled = false);
-});
-$('kGuardar').addEventListener('click', () => {
-  const b = $('kGuardar'); b.disabled = true;
-  api('guardarCategoria', { categoria: $('kCat').value, minutos: $('kMin').value })
-    .then(r => { if (r.ok) { msg('kMsg', 'ok', '✅ Guardado: categoría ' + esc(r.categoria)); cargar(); } else msg('kMsg', 'err', esc(r.error)); })
     .finally(() => b.disabled = false);
 });
 $('eNuevo').addEventListener('click', () => { ['eEstilo', 'eCliente', 'eTotal', 'eVap', 'ePlancha', 'eDob', 'eObs'].forEach(i => $(i).value = ''); limpiarMsg('eMsg'); });
@@ -1660,7 +1641,7 @@ button.lsTemaBtn .lsTemaTxt{display:none;font-size:13px;font-weight:700}
 <!-- ===== fin lives-franja v5 ===== -->
 <script id="lsPanFormJs">(function(){try{
 if(!/[?&]embebido=1/.test(location.search)||window.parent===window)return;
-var LIMPIA={horasGuardar:'hPegar',guardarTrabajador:'tCodigo',guardarModulo:'mCodigo',guardarCliente:'cCliente',guardarCategoria:'kCat',guardarEstilo:'eEstilo'},tocadas=[];
+var LIMPIA={horasGuardar:'hPegar',guardarTrabajador:'tCodigo',guardarModulo:'mCodigo',guardarCliente:'cCliente',guardarEstilo:'eEstilo'},tocadas=[];
 function zona(e){return e&&e.closest?e.closest('.card'):null;}
 function anota(ev){var t=ev.target;if(!t||!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.readOnly||/Buscar$|^(hSemana|vSemana|gSemana|gArea|pSemana|pArea|pSolo)$/.test(t.id||''))return;
   var z=zona(t);if(z&&tocadas.indexOf(z)<0)tocadas.push(z);}
