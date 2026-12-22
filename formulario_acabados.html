@@ -789,19 +789,6 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
     margin-top: 4px;
   }
   button.guardar:disabled { background: #9fd9c4; cursor: not-allowed; }
-  /* 16/12/2026 · Plancha individual: reparto de un lote entre planchadoras */
-  #pl-reparto .rp-top { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin: 6px 0 8px; }
-  #pl-reparto .rp-top .campo-grupo { flex: 1 1 140px; margin: 0; }
-  #pl-reparto .rp-top button { background: #fff; color: var(--petroleo); border: 1.5px solid var(--petroleo); border-radius: 6px;
-    padding: 9px 12px; font-size: 13px; font-weight: bold; cursor: pointer; white-space: nowrap; }
-  table.rp-tabla { min-width: 0; }
-  table.rp-tabla td.rp-nom { text-align: left; font-size: 13px; padding-left: 6px; }
-  table.rp-tabla td.rp-nom small { display: block; color: var(--gris); font-size: 11px; }
-  table.rp-tabla tr.rp-off td.rp-nom { color: var(--gris); }
-  table.rp-tabla input[type=checkbox] { width: 18px; height: 18px; min-width: 0; }
-  table.rp-tabla td.rp-min { font-size: 13px; font-weight: bold; color: var(--petroleo); }
-  #rp-cuadre { font-size: 13px; font-weight: bold; min-height: 18px; margin-bottom: 6px; }
-  #rp-cuadre.ok { color: var(--petroleo); } #rp-cuadre.mal { color: var(--alerta); }
   button.guardar:active { transform: scale(0.99); }
 
   .aviso {
@@ -931,7 +918,7 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
     </div>
     <div class="std-detectado" id="p-std-detectado"></div>
     <div class="fila-doble">
-      <div class="campo-grupo" id="w-p-cant">
+      <div class="campo-grupo">
         <label>Cantidad (total del módulo)</label>
         <input type="text" id="p-cant" min="0" inputmode="tel" placeholder="Ej: 50+30+20 y Enter para sumar">
       </div>
@@ -940,7 +927,7 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
         <input type="number" id="p-std" min="0" step="0.01" inputmode="decimal">
       </div>
     </div>
-    <div class="fila-doble" id="w-p-improd">
+    <div class="fila-doble">
       <div class="campo-grupo">
         <label>Improductivo (min, total del módulo)</label>
         <input type="number" id="p-improd" min="0" inputmode="numeric">
@@ -950,29 +937,8 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
         <input type="number" id="p-apoyo" min="0" inputmode="numeric">
       </div>
     </div>
-    <button class="guardar" data-tipo="produccionModulo" id="btn-guardar-prod">Guardar producción del módulo</button>
+    <button class="guardar" data-tipo="produccionModulo">Guardar producción del módulo</button>
     <div class="aviso" id="aviso-produccionModulo"></div>
-    <!-- 16/12/2026 (pedido de Christian): Plancha es individual. El estilo, la subcategoría y el STD se escriben una
-         vez y abajo se reparten las prendas entre las planchadoras. Se guarda una fila por persona (su módulo PL-x). -->
-    <div id="pl-reparto" style="display:none">
-      <div class="rp-top">
-        <div class="campo-grupo">
-          <label for="rp-total">Total del lote (opcional)</label>
-          <input type="text" id="rp-total" inputmode="tel" placeholder="Ej: 600">
-        </div>
-        <button type="button" id="rp-igual">Repartir en partes iguales</button>
-      </div>
-      <div class="prorrateo-tabla-wrap">
-        <table class="prorrateo-tabla rp-tabla" id="rp-tabla">
-          <thead><tr><th style="width:34px">✓</th><th style="text-align:left">Planchadora</th><th style="width:22%">Prendas</th><th style="width:18%">Improd. (min)</th><th style="width:16%">Min. STD</th></tr></thead>
-          <tbody id="rp-body"><tr><td colspan="5">Cargando…</td></tr></tbody>
-          <tfoot><tr><td></td><td style="text-align:left">Total</td><td id="rp-tp">0</td><td id="rp-ti">0</td><td id="rp-tm">0</td></tr></tfoot>
-        </table>
-      </div>
-      <div id="rp-cuadre"></div>
-      <button class="guardar" data-tipo="reparto" type="button" id="rp-guardar">Guardar producción de Plancha</button>
-      <div class="aviso" id="aviso-reparto"></div>
-    </div>
   </section>
 
   <!-- SISTEMA DOB -->
@@ -1231,7 +1197,6 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
         actualizarSemanaPorFecha(); // 13-ago-2026: la semana ya no se escribe a mano, se calcula sola desde la fecha
         $('legend-semana').textContent = data.semana ? `Semana en curso: ${data.semana}. Se calcula sola según la fecha — no se edita a mano.` : '';
         poblarModulos();
-        if ($('area').value === 'PLANCHA') construirReparto();
         claveProrrateoActual = claveAreaModulo($('area').value, $('modulo').value); // punto de partida para la persistencia del prorrateo
         console.log('Catálogo cargado OK:', Object.keys(trabajadores).length, 'trabajadores,', stdTabla.length, 'filas STD');
       })
@@ -1253,11 +1218,7 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
   function poblarModulos() {
     const area = $('area').value;
     const lista = modulosPorArea[area] || [];
-    $('modulo').innerHTML = lista.map(m => {
-      /* 16/12/2026: en Plancha cada módulo es una persona: se muestra su nombre */
-      const nom = area === 'PLANCHA' ? (m.integrantes || []).map(i => (trabajadores[i.cod] || {}).nombre || i.nombre || i.cod).join(' + ') : '';
-      return `<option value="${m.modulo}">${m.modulo}${nom ? ' · ' + nom : ''}</option>`;
-    }).join('');
+    $('modulo').innerHTML = lista.map(m => `<option value="${m.modulo}">${m.modulo}</option>`).join('');
     salirModoEdicion();
     mostrarIntegrantesAutomaticos();
   }
@@ -1602,12 +1563,6 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
       ? 'Resumen de lo ya digitado en Producción esta semana (solo lectura). El prorrateo para el sistema está en la sección de abajo.'
       : 'Estos números ya están guardados (vienen de lo digitado en Producción) — esta pantalla es solo para leer y pasar al sistema externo, aquí no se escribe nada.';
     $('subcategoria-wrap').style.display = esPlancha ? 'block' : 'none';
-    /* 16/12/2026: Plancha individual → reparto por planchadora en vez de cantidad del módulo */
-    $('w-p-cant').style.display = esPlancha ? 'none' : '';
-    $('w-p-improd').style.display = esPlancha ? 'none' : '';
-    $('btn-guardar-prod').style.display = esPlancha ? 'none' : '';
-    $('pl-reparto').style.display = esPlancha ? 'block' : 'none';
-    if (esPlancha) construirReparto();
     $('label-clave').textContent = esPlancha ? 'Estilo (número de prenda)' : 'Estilo (clave / categoría / cliente)';
     actualizarStd();
   }
@@ -2102,7 +2057,6 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
 
   let entradasGuardadas = {}; // 'HOJA_fila' -> payload usado para guardar, para poder "Corregir"
   function guardar(tipo, btn) {
-    if (tipo === 'reparto') return guardarReparto(btn);
     const fecha = $('fecha').value;
     const area = $('area').value;
     const modulo = $('modulo').value;
@@ -2496,154 +2450,6 @@ html[data-tema="oscuro"] #lsCarga img{filter:invert(1)!important;opacity:.9!impo
       }
     });
   }
-  // ================= PLANCHA INDIVIDUAL: REPARTO DE UN LOTE (16/12/2026) =================
-  // El estilo, la subcategoría y el STD (detectado o manual) se escriben una sola vez arriba.
-  // Abajo, una fila por planchadora (su módulo PL-x, que hoy tiene una sola persona) con sus prendas
-  // e improductivo. Min. STD = prendas × STD. Se guarda todo junto (acción produccionReparto):
-  // una fila de producción por persona, o nada si algo falla.
-  function numRp(v) { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? 0 : n; }
-  function stdReparto() {
-    const man = $('p-std').value;
-    if (man) return numRp(man);
-    const d = detectarStd('PLANCHA', $('p-clave').value.trim(), $('p-subcategoria').value);
-    return d == null || d === '' ? 0 : numRp(d);
-  }
-  var repartoFechaNombres = '';
-  function construirReparto() {
-    const body = $('rp-body');
-    const lista = (modulosPorArea.PLANCHA || []);
-    if (!lista.length) { body.innerHTML = '<tr><td colspan="5">Cargando planchadoras…</td></tr>'; return; }
-    const previo = {};
-    body.querySelectorAll('tr[data-mod]').forEach(tr => {
-      previo[tr.dataset.mod] = { on: tr.querySelector('.rp-on').checked, c: tr.querySelector('.rp-cant').value, i: tr.querySelector('.rp-imp').value };
-    });
-    body.innerHTML = lista.map(m => {
-      const p = previo[m.modulo] || { on: true, c: '', i: '' };
-      const nom = (m.integrantes || []).map(i => (trabajadores[i.cod] || {}).nombre || i.nombre || i.cod).join(' + ');
-      return `<tr data-mod="${m.modulo}" class="${p.on ? '' : 'rp-off'}">
-        <td><input type="checkbox" class="rp-on" ${p.on ? 'checked' : ''} aria-label="Trabajó en este lote"></td>
-        <td class="rp-nom"><span class="rp-n">${nom || 'Sin asignar'}</span><small>${m.modulo}</small></td>
-        <td><input type="text" class="rp-cant" inputmode="tel" value="${p.c}" ${p.on ? '' : 'disabled'} placeholder="0"></td>
-        <td><input type="number" class="rp-imp" min="0" inputmode="numeric" value="${p.i}" ${p.on ? '' : 'disabled'}></td>
-        <td class="rp-min">—</td></tr>`;
-    }).join('');
-    body.querySelectorAll('.rp-cant').forEach(inp => activarSumadorRapidoEl(inp));
-    recalcReparto();
-    nombresRepartoEnFecha();
-  }
-  // Si la fecha no es hoy, los nombres salen de quién estaba en cada módulo ese día
-  function nombresRepartoEnFecha() {
-    const fecha = $('fecha').value;
-    if (!fecha || repartoFechaNombres === fecha) return;
-    repartoFechaNombres = fecha;
-    $('rp-body').querySelectorAll('tr[data-mod]').forEach(tr => {
-      obtenerRosterEnFecha('PLANCHA', tr.dataset.mod, fecha, codigos => {
-        if ($('fecha').value !== fecha) return;
-        const nom = codigos.map(c => (trabajadores[c] || {}).nombre || c).join(' + ');
-        const n = tr.querySelector('.rp-n'); if (n) n.textContent = nom || 'Sin asignar en esta fecha';
-      });
-    });
-  }
-  function recalcReparto() {
-    const std = stdReparto();
-    let tp = 0, ti = 0, tm = 0;
-    $('rp-body').querySelectorAll('tr[data-mod]').forEach(tr => {
-      const on = tr.querySelector('.rp-on').checked;
-      const c = on ? numRp(tr.querySelector('.rp-cant').value) : 0;
-      const i = on ? numRp(tr.querySelector('.rp-imp').value) : 0;
-      const min = c * std;
-      tp += c; ti += i; tm += min;
-      tr.querySelector('.rp-min').textContent = c && std ? min.toLocaleString('es-PE', { maximumFractionDigits: 1 }) : '—';
-    });
-    $('rp-tp').textContent = tp.toLocaleString('es-PE');
-    $('rp-ti').textContent = ti.toLocaleString('es-PE');
-    $('rp-tm').textContent = std ? tm.toLocaleString('es-PE', { maximumFractionDigits: 1 }) : '—';
-    const total = numRp($('rp-total').value), cu = $('rp-cuadre');
-    if (!total) { cu.textContent = ''; cu.className = ''; }
-    else if (tp === total) { cu.textContent = '✓ El reparto cuadra con el total del lote.'; cu.className = 'ok'; }
-    else { const d = total - tp; cu.textContent = d > 0 ? `Faltan repartir ${d.toLocaleString('es-PE')} prendas del lote.` : `Se repartieron ${(-d).toLocaleString('es-PE')} prendas de más.`; cu.className = 'mal'; }
-  }
-  function activarSumadorRapidoEl(input) {
-    input.addEventListener('keydown', e => {
-      if (e.key !== 'Enter') return;
-      const numeros = input.value.split(/[\s,+]+/).map(Number).filter(n => !isNaN(n) && n !== 0);
-      if (numeros.length > 1) { e.preventDefault(); input.value = numeros.reduce((a, b) => a + b, 0); recalcReparto(); }
-    });
-  }
-  // Cantidad de una celda: acepta 50+30 aunque no se haya presionado Enter
-  function cantCelda(v) { return String(v || '').split(/[\s,+]+/).map(Number).filter(n => !isNaN(n)).reduce((a, b) => a + b, 0); }
-  $('rp-body').addEventListener('input', recalcReparto);
-  $('rp-body').addEventListener('change', e => {
-    if (!e.target.classList.contains('rp-on')) return;
-    const tr = e.target.closest('tr'), on = e.target.checked;
-    tr.classList.toggle('rp-off', !on);
-    tr.querySelectorAll('.rp-cant,.rp-imp').forEach(inp => { inp.disabled = !on; if (!on) inp.value = ''; });
-    recalcReparto();
-  });
-  $('rp-total').addEventListener('input', recalcReparto);
-  activarSumadorRapidoEl($('rp-total'));
-  ['p-clave', 'p-std'].forEach(id => $(id).addEventListener('input', () => { if ($('area').value === 'PLANCHA') recalcReparto(); }));
-  $('p-subcategoria').addEventListener('change', () => { if ($('area').value === 'PLANCHA') recalcReparto(); });
-  $('rp-igual').addEventListener('click', () => {
-    const total = Math.round(cantCelda($('rp-total').value));
-    const filas = [...$('rp-body').querySelectorAll('tr[data-mod]')].filter(tr => tr.querySelector('.rp-on').checked);
-    if (!total) { mostrarAviso('reparto', 'Escribe primero el total del lote.', true); return; }
-    if (!filas.length) { mostrarAviso('reparto', 'Marca con ✓ a las planchadoras que trabajaron el lote.', true); return; }
-    const base = Math.floor(total / filas.length), resto = total - base * filas.length;
-    filas.forEach((tr, k) => { tr.querySelector('.rp-cant').value = base + (k < resto ? 1 : 0); });
-    recalcReparto();
-  });
-  $('fecha').addEventListener('change', () => { if ($('area').value === 'PLANCHA') nombresRepartoEnFecha(); });
-
-  function guardarReparto(btn) {
-    const fecha = $('fecha').value;
-    const clave = $('p-clave').value.trim();
-    const subcategoria = $('p-subcategoria').value;
-    const stdManual = $('p-std').value;
-    if (!fecha) { mostrarAviso('reparto', 'Falta la fecha.', true); return; }
-    if (!clave) { mostrarAviso('reparto', 'Falta el estilo.', true); return; }
-    if (!subcategoria) { mostrarAviso('reparto', 'Selecciona la subcategoría (R/A/B/C).', true); return; }
-    if (!stdReparto()) { mostrarAviso('reparto', 'No hay STD: revisa la subcategoría o escribe el STD manual.', true); return; }
-    const filas = [];
-    let sinNombre = 0;
-    $('rp-body').querySelectorAll('tr[data-mod]').forEach(tr => {
-      if (!tr.querySelector('.rp-on').checked) return;
-      const c = cantCelda(tr.querySelector('.rp-cant').value);
-      const i = tr.querySelector('.rp-imp').value;
-      if (!c) return;
-      if (/Sin asignar/.test(tr.querySelector('.rp-n').textContent)) sinNombre++;
-      filas.push({ modulo: tr.dataset.mod, cant: c, improd: i ? Number(i) : '', nombre: tr.querySelector('.rp-n').textContent });
-    });
-    if (!filas.length) { mostrarAviso('reparto', 'Escribe las prendas de al menos una planchadora.', true); return; }
-    if (sinNombre) { mostrarAviso('reparto', 'Hay prendas en un módulo sin planchadora asignada en esa fecha. Asígnala primero o quita esas prendas.', true); return; }
-    const total = numRp($('rp-total').value), tp = filas.reduce((a, f) => a + f.cant, 0);
-    if (total && total !== tp && !confirm(`El reparto suma ${tp} y el total del lote es ${total}. ¿Guardar igual?`)) return;
-    const semana = $('semana').value;
-    const payload = { tipo: 'produccionReparto', fecha, area: 'PLANCHA', semana, clave, subcategoria,
-                      stdManual: stdManual ? Number(stdManual) : '', filas: filas.map(f => ({ modulo: f.modulo, cant: f.cant, improd: f.improd })) };
-    btn.disabled = true; const txt = btn.textContent; btn.textContent = 'Guardando...';
-    apiFetch(URL_APPS_SCRIPT, { method: 'POST', body: JSON.stringify(payload) })
-      .then(r => r.json())
-      .then(res => {
-        if (!res.ok) { mostrarAviso('reparto', res.error || 'Error al guardar. No se guardó nada.', true); return; }
-        (res.filas || []).forEach(g => {
-          const f = filas.find(x => x.modulo === g.modulo) || {};
-          const pl = { tipo: 'produccionModulo', fecha, area: 'PLANCHA', modulo: g.modulo, semana, clave, subcategoria,
-                       cant: f.cant, stdManual: payload.stdManual, improd: f.improd, apoyo: '' };
-          if (g.fila) guardarEnStorage({ tipo: 'produccionModulo', etiqueta: `${f.nombre || g.modulo} (${g.modulo}) · ${f.cant} pdas · estilo ${clave} (${subcategoria})`,
-                                         hoja: 'PRODUCCION MODULO', fila: g.fila, payload: pl });
-        });
-        mostrarAviso('reparto', `Guardado: ${filas.length} planchadora${filas.length === 1 ? '' : 's'}, ${tp.toLocaleString('es-PE')} prendas del estilo ${clave}.`, false);
-        renderizarLista();
-        $('p-clave').value = ''; $('p-std').value = ''; $('p-subcategoria').value = ''; $('rp-total').value = '';
-        $('p-std-detectado').textContent = ''; $('p-std-detectado').className = 'std-detectado';
-        $('rp-body').querySelectorAll('.rp-cant,.rp-imp').forEach(inp => { inp.value = ''; });
-        recalcReparto();
-      })
-      .catch(() => mostrarAviso('reparto', 'No llegó la confirmación. Puedes volver a darle a Guardar: el sistema no duplica un guardado repetido.', true))
-      .finally(() => { btn.disabled = false; btn.textContent = txt; });
-  }
-
   activarSumadorRapido('p-cant');
   activarSumadorRapido('r-cant');
   activarSumadorRapido('s-cant');
@@ -3449,7 +3255,6 @@ window.lsRegGuardado=function(){sucio=false;window.parent.postMessage({ls:'guard
 </style>
 <script>/* videos del botón «▶ Instrucciones» de Digitación Acabados (16/12/2026): todos de computadora */
 var VIDEOS_ACABADOS=[
-  {ruta:'acabados/pc_1_plancha.mp4', titulo:'Plancha', sub:'Un estilo y las prendas de cada planchadora', pc:true},
   {ruta:'acabados/pc_2_vapor.mp4', titulo:'Vapor', sub:'Producción por módulo', pc:true},
   {ruta:'acabados/pc_3_doblado.mp4', titulo:'Doblado', sub:'Producción, rechazo y prorrateo para Sistema', pc:true}
 ];</script>
